@@ -112,15 +112,15 @@ so the serialisation library enforces the constraint (only when
 
 | OpenAPI | Avaje Jsonb (`jsonStyle: AVAJE`, default) | Jackson (`jsonStyle: JACKSON`) |
 | --- | --- | --- |
-| `readOnly: true` | `@Json.Ignore(deserialize = true)` | `@JsonProperty(access = READ_ONLY)` |
-| `writeOnly: true` | `@Json.Ignore(serialize = true)` | `@JsonProperty(access = WRITE_ONLY)` |
+| `readOnly: true` | `@Json.Ignore(serialize = true)` | `@JsonProperty(access = READ_ONLY)` |
+| `writeOnly: true` | `@Json.Ignore(deserialize = true)` | `@JsonProperty(access = WRITE_ONLY)` |
 
 ```java
 @Json
 public record UserProfile(
-  @Json.Ignore(deserialize = true) Long id,        // readOnly — responses only
+  @Json.Ignore(serialize = true) Long id, // readOnly — responses only
   @NotNull String username,
-  @Json.Ignore(serialize = true) String password,  // writeOnly — requests only
+  @Json.Ignore(deserialize = true) String password, // writeOnly — requests only
   @Nullable String email
 ) {}
 ```
