@@ -1133,6 +1133,10 @@ public final class OpenApiGenerator {
         var name = schema.get$ref().substring(schema.get$ref().lastIndexOf('/') + 1);
         return JavaType.of(className(name), config.modelPackage() + "." + className(name));
       }
+      var allOf = schema.getAllOf();
+      if (allOf != null && allOf.size() == 1 && allOf.get(0).get$ref() != null) {
+        return javaType(allOf.get(0));
+      }
       if (schema instanceof ArraySchema || "array".equals(schema.getType())) {
         var itemType = javaType(schema.getItems());
         return JavaType.generic("List", "java.util.List", itemType);
