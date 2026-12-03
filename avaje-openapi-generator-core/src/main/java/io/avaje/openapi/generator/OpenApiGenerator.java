@@ -1139,6 +1139,9 @@ public final class OpenApiGenerator {
       }
       if (schema instanceof ArraySchema || "array".equals(schema.getType())) {
         var itemType = javaType(schema.getItems());
+        if (Boolean.TRUE.equals(schema.getUniqueItems())) {
+          return JavaType.generic("Set", "java.util.Set", itemType);
+        }
         return JavaType.generic("List", "java.util.List", itemType);
       }
       if (schema.getAdditionalProperties() instanceof Schema<?>) {

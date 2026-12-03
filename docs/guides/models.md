@@ -18,6 +18,11 @@ public record Pet(
 default). Validation annotations are emitted when `generateValidationAnnotations` is
 `true` (the default); see [validation](validation.md).
 
+Array schemas generate `List<T>` by default. When `uniqueItems: true` is set, they
+generate `Set<T>` instead. Both remain JSON arrays on the wire; the generated Java
+type represents the uniqueness constraint but does not add a separate validation
+that rejects duplicate values during deserialization.
+
 ## Record builders
 
 Enable builder generation:
