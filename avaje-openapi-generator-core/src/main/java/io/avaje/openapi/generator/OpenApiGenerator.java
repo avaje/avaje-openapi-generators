@@ -1111,7 +1111,7 @@ public final class OpenApiGenerator {
     return sanitizeJavadoc((newline < 0 ? text : text.substring(0, newline)).strip());
   }
 
-  private static final class Context {
+  static final class Context {
 
     private final GeneratorConfig config;
     private final List<Diagnostic> diagnostics;
@@ -1240,13 +1240,45 @@ public final class OpenApiGenerator {
       return value == null ? null : value.toString();
     }
 
-    /**
-     * Resolve a Java type from a fully qualified class name supplied via
-     * {@code x-java-type}. {@code java.lang} types and simple (unqualified) names
-     * are emitted without an import.
-     */
-    private static JavaType javaTypeFromName(String typeName) {
+    /** Resolve a Java type expression supplied via {@code x-java-type} or typeMappings. */
+    static JavaType javaTypeFromName(String typeName) {
       var name = typeName.trim();
+      if (name.isEmpty()) {
+        throw new IllegalArgumentException("Java type must not be blank");
+      }
+      if (name.endsWith("[]")) {
+        return JavaType.array(javaTypeFromName(name.substring(0, name.length() - 2)));
+      }
+      if (name.equals("?")) {
+        return JavaType.simple(name);
+      }
+      if (name.startsWith("? extends ")) {
+        return JavaType.wildcard("? extends ", javaTypeFromName(name.substring(10)));
+      }
+      if (name.startsWith("? super ")) {
+        return JavaType.wildcard("? super ", javaTypeFromName(name.substring(8)));
+      }
+
+      var genericStart = name.indexOf('<');
+      if (genericStart >= 0) {
+        if (!name.endsWith(">") || matchingGenericEnd(name, genericStart) != name.length() - 1) {
+          throw new IllegalArgumentException("Invalid Java type expression: " + typeName);
+        }
+        var rawTypeName = name.substring(0, genericStart).trim();
+        if (rawTypeName.isEmpty()) {
+          throw new IllegalArgumentException("Invalid Java type expression: " + typeName);
+        }
+        var rawType = namedJavaType(rawTypeName);
+        var arguments = genericArguments(name.substring(genericStart + 1, name.length() - 1));
+        return JavaType.parameterized(rawType, arguments);
+      }
+      if (name.indexOf('>') >= 0) {
+        throw new IllegalArgumentException("Invalid Java type expression: " + typeName);
+      }
+      return namedJavaType(name);
+    }
+
+    private static JavaType namedJavaType(String name) {
       var lastDot = name.lastIndexOf('.');
       if (lastDot < 0) {
         return JavaType.simple(name);
@@ -1257,6 +1289,50 @@ public final class OpenApiGenerator {
         return JavaType.simple(simple);
       }
       return JavaType.of(simple, name);
+    }
+
+    private static List<JavaType> genericArguments(String arguments) {
+      var result = new ArrayList<JavaType>();
+      var depth = 0;
+      var start = 0;
+      for (var i = 0; i < arguments.length(); i++) {
+        var character = arguments.charAt(i);
+        if (character == '<') {
+          depth++;
+        } else if (character == '>') {
+          depth--;
+          if (depth < 0) {
+            throw new IllegalArgumentException("Invalid Java type arguments: " + arguments);
+          }
+        } else if (character == ',' && depth == 0) {
+          result.add(javaTypeFromName(arguments.substring(start, i)));
+          start = i + 1;
+        }
+      }
+      if (depth != 0) {
+        throw new IllegalArgumentException("Invalid Java type arguments: " + arguments);
+      }
+      result.add(javaTypeFromName(arguments.substring(start)));
+      return result;
+    }
+
+    private static int matchingGenericEnd(String name, int start) {
+      var depth = 0;
+      for (var i = start; i < name.length(); i++) {
+        var character = name.charAt(i);
+        if (character == '<') {
+          depth++;
+        } else if (character == '>') {
+          depth--;
+          if (depth < 0) {
+            return -1;
+          }
+          if (depth == 0) {
+            return i;
+          }
+        }
+      }
+      return -1;
     }
 
     private JavaType integerType(String format) {
@@ -1748,7 +1824,7 @@ public final class OpenApiGenerator {
     }
   }
 
-  private static final class JavaType {
+  static final class JavaType {
     private final String code;
     private final Set<String> imports;
 
@@ -1770,6 +1846,28 @@ public final class OpenApiGenerator {
       imports.add(rawImport);
       imports.addAll(nested.imports());
       return new JavaType(raw + "<" + nested.code() + ">", imports);
+    }
+
+    static JavaType parameterized(JavaType raw, List<JavaType> arguments) {
+      var imports = new HashSet<>(raw.imports());
+      var code = new StringBuilder(raw.code()).append('<');
+      for (var i = 0; i < arguments.size(); i++) {
+        if (i > 0) {
+          code.append(", ");
+        }
+        var argument = arguments.get(i);
+        code.append(argument.code());
+        imports.addAll(argument.imports());
+      }
+      return new JavaType(code.append('>').toString(), imports);
+    }
+
+    static JavaType array(JavaType element) {
+      return new JavaType(element.code() + "[]", element.imports());
+    }
+
+    static JavaType wildcard(String bound, JavaType type) {
+      return new JavaType(bound + type.code(), type.imports());
     }
 
     static JavaType map(JavaType valueType) {

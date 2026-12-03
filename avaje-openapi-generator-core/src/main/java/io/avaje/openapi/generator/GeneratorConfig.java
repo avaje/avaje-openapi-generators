@@ -187,9 +187,9 @@ public final class GeneratorConfig {
 
   /**
    * Global type mappings keyed by schema {@code format} (e.g. {@code uuid},
-   * {@code date-time}) or {@code type} (e.g. {@code string}), with fully-qualified
-   * Java type names as values. A {@code format} key takes precedence over a
-   * {@code type} key, and a per-property {@code x-java-type} extension takes
+   * {@code date-time}) or {@code type} (e.g. {@code string}), with Java type expressions
+   * as values. Parameterized types are supported. A {@code format} key takes precedence
+   * over a {@code type} key, and a per-property {@code x-java-type} extension takes
    * precedence over both. Empty by default.
    */
   public Map<String, String> typeMappings() {

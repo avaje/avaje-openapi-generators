@@ -55,14 +55,19 @@ type used for **all** `format: date-time` properties:
 Three mechanisms override the global default for an individual property. Precedence,
 highest first:
 
-1. **`x-java-type`** vendor extension — keeps the spec standard and accepts any fully
-   qualified class name:
+1. **`x-java-type`** vendor extension — keeps the spec standard and accepts a Java type
+   expression, including parameterized types:
 
    ```yaml
    externalLastModified:
      type: string
      format: date-time
      x-java-type: java.time.OffsetDateTime
+   labels:
+     type: array
+     items:
+       type: string
+     x-java-type: java.util.Set<java.lang.String>
    ```
 
 2. **Extended `format` values** — concise shorthand for the common `java.time` types:
@@ -80,13 +85,14 @@ highest first:
 
 `typeMappings` overrides the Java type generated for a schema `format` or `type`,
 without editing each schema. Keys are a schema `format` (e.g. `uuid`, `date-time`,
-`binary`) or a bare `type` (e.g. `string`); values are fully-qualified Java type
-names:
+`binary`) or a bare `type` (e.g. `string`); values are Java type expressions,
+including parameterized types:
 
 ```xml
 <typeMappings>
   <uuid>com.example.MyUuid</uuid>
   <date-time>java.time.Instant</date-time>
+  <string>java.util.Set<java.lang.String></string>
 </typeMappings>
 ```
 
@@ -99,8 +105,8 @@ Precedence, highest first:
 
 So given the mappings above, `{ type: string, format: uuid }` becomes
 `com.example.MyUuid`, and a plain `{ type: string }` keeps `String` unless a `string`
-key is also configured. The import is derived from the fully-qualified value
-(`java.lang` and unqualified names are emitted without an import).
+key is also configured. Imports are derived from the raw type and its arguments;
+`java.lang` and unqualified names are emitted without imports.
 
 ## Choosing an override mechanism
 

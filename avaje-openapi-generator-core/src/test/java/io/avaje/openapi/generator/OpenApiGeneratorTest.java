@@ -189,6 +189,56 @@ class OpenApiGeneratorTest {
   }
 
   @Test
+  void resolvesImportsForParameterizedJavaTypeOverrides() throws Exception {
+    var input = tempDir.resolve("generic-types.yaml");
+    java.nio.file.Files.writeString(input, String.join("\n",
+      "openapi: 3.0.3",
+      "info:",
+      "  title: Generic Types API",
+      "  version: '1'",
+      "paths: {}",
+      "components:",
+      "  schemas:",
+      "    GenericTypes:",
+      "      type: object",
+      "      properties:",
+      "        names:",
+      "          type: string",
+      "          x-java-type: java.util.Set<String>",
+      "        objects:",
+      "          type: string",
+      "          x-java-type: java.util.Set<my.Foo>",
+      "        nested:",
+      "          type: string",
+      "          x-java-type: java.util.Map<java.lang.String, java.util.List<my.Foo>>",
+      "        mapped:",
+      "          type: string",
+      ""));
+    var config = GeneratorConfig.builder(input, tempDir, "org.example.api")
+      .typeMappings(Map.of("string", "java.util.Set<my.Foo>"))
+      .build();
+
+    var result = new OpenApiGenerator().generate(config);
+
+    assertThat(result.diagnostics())
+      .filteredOn(it -> it.severity() == DiagnosticSeverity.ERROR)
+      .isEmpty();
+    assertThat(tempDir.resolve("org/example/api/model/GenericTypes.java"))
+      .content()
+      .contains("import java.util.List;")
+      .contains("import java.util.Map;")
+      .contains("import java.util.Set;")
+      .contains("import my.Foo;")
+      .contains("Set<String> names")
+      .contains("Set<Foo> objects")
+      .contains("Map<String, List<Foo>> nested")
+      .contains("Set<Foo> mapped")
+      .doesNotContain("import java.util.Set<String>;")
+      .doesNotContain("import java.util.Set<my.Foo>;")
+      .doesNotContain("import java.util.Map<java.lang.String, java.util.List<my.Foo>>;");
+  }
+
+  @Test
   void generateContractSourcesWithRecordBuilder() throws Exception {
     var input = resourcePath("openapi/pets.yaml");
     var config = GeneratorConfig.builder(input, tempDir, "org.example.api")
