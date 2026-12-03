@@ -1,6 +1,7 @@
 package io.avaje.openapi.generator;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.URISyntaxException;
 import java.nio.file.Path;
@@ -282,6 +283,32 @@ class OpenApiGeneratorTest {
       .doesNotContain("import java.util.Set<String>;")
       .doesNotContain("import java.util.Set<my.Foo>;")
       .doesNotContain("import java.util.Map<java.lang.String, java.util.List<my.Foo>>;");
+  }
+
+  @Test
+  void identifiesSchemaPropertyForInvalidJavaTypeOverride() throws Exception {
+    var input = tempDir.resolve("invalid-java-type.yaml");
+    java.nio.file.Files.writeString(input, String.join("\n",
+      "openapi: 3.0.3",
+      "info:",
+      "  title: Invalid Java Type API",
+      "  version: '1'",
+      "paths: {}",
+      "components:",
+      "  schemas:",
+      "    GenericTypes:",
+      "      type: object",
+      "      properties:",
+      "        names:",
+      "          type: string",
+      "          x-java-type: java.util.List<String",
+      ""));
+    var config = GeneratorConfig.builder(input, tempDir, "org.example.api").build();
+
+    assertThatThrownBy(() -> new OpenApiGenerator().generate(config))
+      .isInstanceOf(IllegalArgumentException.class)
+      .hasMessageContaining("Invalid Java type for schema property 'GenericTypes.names'")
+      .hasMessageContaining("Invalid Java type expression: java.util.List<String");
   }
 
   @Test

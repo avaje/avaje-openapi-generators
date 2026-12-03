@@ -180,7 +180,13 @@ public final class OpenApiGenerator {
         var fieldReadOnly = propSchema != null && Boolean.TRUE.equals(propSchema.getReadOnly());
         var fieldWriteOnly = propSchema != null && Boolean.TRUE.equals(propSchema.getWriteOnly());
         var fieldRequired = required.contains(propName);
-        var fieldType = context.javaType(propSchema);
+        JavaType fieldType;
+        try {
+          fieldType = context.javaType(propSchema);
+        } catch (IllegalArgumentException e) {
+          throw new IllegalArgumentException(
+            "Invalid Java type for schema property '" + name + "." + propName + "': " + e.getMessage(), e);
+        }
         // a required, non-nullable scalar is guaranteed present and non-null, so use the primitive form
         if (fieldRequired && !fieldNullable) {
           fieldType = primitiveType(fieldType);
