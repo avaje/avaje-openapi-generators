@@ -82,3 +82,33 @@ When using `AVAJE`, add:
   <version>${avaje.validator.version}</version>
 </dependency>
 ```
+
+## Combining OpenAPI documents
+
+The `combine` goal combines OpenAPI 3.0 documents that use relative server URL
+prefixes. It prefixes each input path with that server URL and writes one
+document with `/` as its server URL:
+
+```xml
+<execution>
+  <id>combine-openapi</id>
+  <phase>generate-resources</phase>
+  <goals><goal>combine</goal></goals>
+  <configuration>
+    <inputSpecs>
+      <inputSpec>${project.basedir}/src/main/openapi/central.yaml</inputSpec>
+      <inputSpec>${project.basedir}/src/main/openapi/backport.yaml</inputSpec>
+    </inputSpecs>
+    <outputFile>${project.build.outputDirectory}/openapi.yaml</outputFile>
+    <title>Combined API</title>
+    <version>${project.version}</version>
+  </configuration>
+</execution>
+```
+
+Component names are shared when their definitions are identical; conflicting
+definitions are namespaced using the input filename and their references are
+updated. Duplicate combined paths, multiple or absolute server URLs,
+path-level servers, and external `$ref`s (to other files) fail the build rather
+than silently changing the contract. Inputs must be self-contained documents.
+The output extension selects YAML (`.yaml` or `.yml`) or JSON (`.json`).

@@ -44,10 +44,15 @@ public record Pet(@NotNull Long id, @NotNull String name, Instant createdAt) {
 }
 ```
 
-Add Avaje Record Builder to the consuming project as a `provided` dependency and to
-the annotation processor paths:
+The generated annotation and builder declarations need separate compile-time
+dependencies and processors in the module that compiles the generated models:
 
 ```xml
+<dependency>
+  <groupId>io.avaje</groupId>
+  <artifactId>avaje-jsonb</artifactId>
+  <version>${avaje.jsonb.version}</version>
+</dependency>
 <dependency>
   <groupId>io.avaje</groupId>
   <artifactId>avaje-record-builder</artifactId>
@@ -56,13 +61,43 @@ the annotation processor paths:
 </dependency>
 ```
 
+`avaje-jsonb` provides the `@Json` annotation and runtime. `avaje-record-builder`
+provides `@RecordBuilder` and the builder API used by generated records.
+
+The corresponding annotation processors are distinct artifacts:
+
 ```xml
-<path>
-  <groupId>io.avaje</groupId>
-  <artifactId>avaje-record-builder</artifactId>
-  <version>${avaje.record.builder.version}</version>
-</path>
+<plugin>
+  <groupId>org.apache.maven.plugins</groupId>
+  <artifactId>maven-compiler-plugin</artifactId>
+  <configuration>
+    <annotationProcessorPaths>
+      <path>
+        <groupId>io.avaje</groupId>
+        <artifactId>avaje-jsonb-generator</artifactId>
+        <version>${avaje.jsonb.version}</version>
+      </path>
+      <path>
+        <groupId>io.avaje</groupId>
+        <artifactId>avaje-record-builder-core</artifactId>
+        <version>${avaje.record.builder.version}</version>
+      </path>
+    </annotationProcessorPaths>
+  </configuration>
+</plugin>
 ```
+
+When `annotationProcessorPaths` is configured, it controls processor discovery.
+Keep every processor needed by the module in this list; for example, merge these
+entries with any Avaje Inject or HTTP client/server processors already configured.
+
+After `mvn clean test-compile`, check that `target/generated-sources/annotations`
+contains `*JsonAdapter.java` and `*Builder.java` sources. The generated OpenAPI
+records having `@Json` or `@RecordBuilder` is not proof that the corresponding
+processors ran. Missing adapter/builder sources usually mean the processor path
+is incomplete; a compile error for `io.avaje.jsonb.Json` or
+`io.avaje.recordbuilder.RecordBuilder` means the matching compile dependency is
+missing.
 
 ## readOnly and writeOnly fields
 
