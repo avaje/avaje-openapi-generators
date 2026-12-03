@@ -22,11 +22,16 @@ processors:
 - server generators (Nima/Helidon, Jex, Javalin) consume the same `avaje-http-api`
   contract
 - `avaje-jsonb-generator` generates JSON adapters for generated DTO records
-- `avaje-record-builder` generates builders for generated DTO records when enabled
+- `avaje-record-builder-core` generates builders for generated DTO records when enabled
 
 This is the "contract-first" workflow: the OpenAPI document is the single source of
 truth, and the same generated interface drives both the HTTP client and the server
 controller. See [contract-first](contract-first.md).
+
+Generated `@Json` and `@RecordBuilder` annotations do not by themselves generate
+JSON adapters or builder classes. Configure the matching processors in the module
+that compiles the generated DTOs, and verify their generated sources after a clean
+compile. See [models](models.md) for the dependencies, processor paths, and checks.
 
 ## Plugin setup
 

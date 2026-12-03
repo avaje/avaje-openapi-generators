@@ -59,5 +59,14 @@ to the consuming module's `annotationProcessorPaths` (and/or dependencies):
 - `avaje-http-client-generator` — typed HTTP client from the interface
 - `avaje-http-helidon-generator` / `-jex-generator` / `-javalin-generator` — server routes
 - `avaje-jsonb-generator` — JSON adapters for DTO records
-- `avaje-record-builder` — builders when `generateRecordBuilders=true`
+- `avaje-record-builder-core` — builders when `generateRecordBuilders=true`
 - `avaje-validator-generator` — when `validationStyle=AVAJE`
+
+These are annotation processors, not substitutes for the compile-time/runtime
+libraries referenced by generated source. For JSON adapters, add `avaje-jsonb`;
+for record builders, add `avaje-record-builder` (typically with `provided`
+scope). If `maven-compiler-plugin` configures `annotationProcessorPaths`, that
+list controls processor discovery, so include every processor required by the
+module instead of assuming processors on the regular dependency classpath will
+also run. See [models](models.md) for a combined JSON and builder setup and a
+post-compile output check.
