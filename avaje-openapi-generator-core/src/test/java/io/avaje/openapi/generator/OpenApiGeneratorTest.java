@@ -71,6 +71,85 @@ class OpenApiGeneratorTest {
   }
 
   @Test
+  void preservesCamelCaseAfterDigitsInModelPropertyNames() throws Exception {
+    var input = tempDir.resolve("sensor-board.yaml");
+    java.nio.file.Files.writeString(input, String.join("\n",
+      "openapi: 3.0.3",
+      "info:",
+      "  title: Sensor Board API",
+      "  version: '1'",
+      "paths: {}",
+      "components:",
+      "  schemas:",
+      "    SensorBoard:",
+      "      type: object",
+      "      properties:",
+      "        sensor1Value:",
+      "          type: boolean",
+      "        sensor1Name:",
+      "          type: string",
+      "        sensor1Enabled:",
+      "          type: boolean",
+      "        sensor1IdleExclude:",
+      "          type: boolean",
+      "        md5Hash:",
+      "          type: string",
+      "        ipV4Address:",
+      "          type: string",
+      ""));
+    var config = GeneratorConfig.builder(input, tempDir, "org.example.api").build();
+
+    var result = new OpenApiGenerator().generate(config);
+
+    assertThat(result.diagnostics())
+      .filteredOn(it -> it.severity() == DiagnosticSeverity.ERROR)
+      .isEmpty();
+    assertThat(tempDir.resolve("org/example/api/model/SensorBoard.java"))
+      .content()
+      .contains("Boolean sensor1Value")
+      .contains("String sensor1Name")
+      .contains("Boolean sensor1Enabled")
+      .contains("Boolean sensor1IdleExclude")
+      .contains("String md5Hash")
+      .contains("String ipV4Address");
+  }
+
+  @Test
+  void resolvesSingleAllOfReferenceAsPropertyType() throws Exception {
+    var input = tempDir.resolve("all-of-reference.yaml");
+    java.nio.file.Files.writeString(input, String.join("\n",
+      "openapi: 3.0.3",
+      "info:",
+      "  title: Test API",
+      "  version: '1'",
+      "paths: {}",
+      "components:",
+      "  schemas:",
+      "    Parent:",
+      "      type: object",
+      "      properties:",
+      "        child:",
+      "          allOf:",
+      "            - $ref: '#/components/schemas/Child'",
+      "    Child:",
+      "      type: object",
+      "      properties:",
+      "        value:",
+      "          type: string",
+      ""));
+    var config = GeneratorConfig.builder(input, tempDir, "org.example.api").build();
+
+    var result = new OpenApiGenerator().generate(config);
+
+    assertThat(result.diagnostics())
+      .filteredOn(it -> it.severity() == DiagnosticSeverity.ERROR)
+      .isEmpty();
+    assertThat(tempDir.resolve("org/example/api/model/Parent.java"))
+      .content()
+      .contains("Child child");
+  }
+
+  @Test
   void generateContractSourcesWithRecordBuilder() throws Exception {
     var input = resourcePath("openapi/pets.yaml");
     var config = GeneratorConfig.builder(input, tempDir, "org.example.api")

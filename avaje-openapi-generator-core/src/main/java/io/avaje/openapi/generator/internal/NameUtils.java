@@ -145,7 +145,7 @@ public final class NameUtils {
     if (raw == null) {
       return java.util.List.of();
     }
-    var spaced = raw.replaceAll("([a-z])([A-Z])", "$1 $2").replaceAll("[^A-Za-z0-9]+", " ");
+    var spaced = raw.replaceAll("([a-z0-9])([A-Z])", "$1 $2").replaceAll("[^A-Za-z0-9]+", " ");
     var result = new java.util.ArrayList<String>();
     for (var part : spaced.trim().split("\\s+")) {
       if (!part.isBlank()) {
