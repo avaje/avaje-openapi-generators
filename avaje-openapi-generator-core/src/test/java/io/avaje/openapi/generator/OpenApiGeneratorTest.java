@@ -71,6 +71,52 @@ class OpenApiGeneratorTest {
   }
 
   @Test
+  void generatesBodyAndMediaTypeFromReferencedRequestBody() throws Exception {
+    var input = tempDir.resolve("request-body-reference.yaml");
+    java.nio.file.Files.writeString(input, String.join("\n",
+      "openapi: 3.0.3",
+      "info:",
+      "  title: Pets API",
+      "  version: '1'",
+      "paths:",
+      "  /pets:",
+      "    put:",
+      "      tags: [pets]",
+      "      operationId: replacePet",
+      "      requestBody:",
+      "        $ref: '#/components/requestBodies/Pet'",
+      "      responses:",
+      "        '200':",
+      "          description: ok",
+      "components:",
+      "  schemas:",
+      "    Pet:",
+      "      type: object",
+      "      properties:",
+      "        name:",
+      "          type: string",
+      "  requestBodies:",
+      "    Pet:",
+      "      required: true",
+      "      content:",
+      "        application/vnd.pet+json:",
+      "          schema:",
+      "            $ref: '#/components/schemas/Pet'",
+      ""));
+    var config = GeneratorConfig.builder(input, tempDir, "org.example.api").build();
+
+    var result = new OpenApiGenerator().generate(config);
+
+    assertThat(result.diagnostics())
+      .filteredOn(it -> it.severity() == DiagnosticSeverity.ERROR)
+      .isEmpty();
+    assertThat(tempDir.resolve("org/example/api/PetsApi.java"))
+      .content()
+      .contains("@Consumes(\"application/vnd.pet+json\")")
+      .contains("void replacePet(Pet pet)");
+  }
+
+  @Test
   void preservesCamelCaseAfterDigitsInModelPropertyNames() throws Exception {
     var input = tempDir.resolve("sensor-board.yaml");
     java.nio.file.Files.writeString(input, String.join("\n",

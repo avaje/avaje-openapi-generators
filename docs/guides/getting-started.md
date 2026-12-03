@@ -116,7 +116,8 @@ that implements the contract runs on Java 21.
 ## Current scope
 
 Supported: OpenAPI 3 YAML/JSON; REST paths and common HTTP methods; JSON
-request/response bodies; path/query/header/cookie parameters; component object
+request/response bodies (inline or via `#/components/requestBodies` references);
+path/query/header/cookie parameters; component object
 schemas, enums, arrays, maps, date/time/UUID formats; validation constraints;
 `readOnly`/`writeOnly` fields; response headers as `@apiNote`; `allOf` composition;
 inline schemas extracted into named nested records; `description`/`summary` as

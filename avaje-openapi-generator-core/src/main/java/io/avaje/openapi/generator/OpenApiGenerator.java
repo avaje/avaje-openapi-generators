@@ -71,7 +71,7 @@ public final class OpenApiGenerator {
       return new GenerationResult(List.of(), diagnostics);
     }
 
-    var context = new Context(config, diagnostics);
+    var context = new Context(config, diagnostics, openApi);
     var generated = new ArrayList<GeneratedFile>();
     var schemas = readSchemas(openApi, context);
     var apis = readApis(openApi, context);
@@ -438,7 +438,8 @@ public final class OpenApiGenerator {
         parameters.add(readParameter(context, parameter));
       }
     }
-    readBody(context, operation.getRequestBody()).ifPresent(parameters::add);
+    var requestBody = context.resolveRequestBody(operation.getRequestBody());
+    readBody(context, requestBody).ifPresent(parameters::add);
     var response = readResponse(context, operation);
     return new OperationDef(
       httpMethod,
@@ -449,7 +450,7 @@ public final class OpenApiGenerator {
       response.type(),
       response.statusCode(),
       response.mediaType(),
-      requestMediaType(operation.getRequestBody()),
+      requestMediaType(requestBody),
       response.streaming(),
       operationDoc(operation),
       Boolean.TRUE.equals(operation.getDeprecated()),
@@ -1115,10 +1116,34 @@ public final class OpenApiGenerator {
 
     private final GeneratorConfig config;
     private final List<Diagnostic> diagnostics;
+    private final Map<String, RequestBody> requestBodies;
 
-    private Context(GeneratorConfig config, List<Diagnostic> diagnostics) {
+    private Context(GeneratorConfig config, List<Diagnostic> diagnostics, OpenAPI openApi) {
       this.config = config;
       this.diagnostics = diagnostics;
+      this.requestBodies = Optional.ofNullable(openApi.getComponents())
+        .map(components -> components.getRequestBodies())
+        .orElse(Map.of());
+    }
+
+    RequestBody resolveRequestBody(RequestBody requestBody) {
+      var current = requestBody;
+      var resolvedRefs = new HashSet<String>();
+      while (current != null && current.get$ref() != null) {
+        var ref = current.get$ref();
+        var prefix = "#/components/requestBodies/";
+        if (!ref.startsWith(prefix) || !resolvedRefs.add(ref)) {
+          unsupported("Unsupported or cyclic requestBody reference '" + ref + "'");
+          return null;
+        }
+        var name = ref.substring(prefix.length()).replace("~1", "/").replace("~0", "~");
+        current = requestBodies.get(name);
+        if (current == null) {
+          unsupported("Unable to resolve requestBody reference '" + ref + "'");
+          return null;
+        }
+      }
+      return current;
     }
 
     JavaType javaType(Schema<?> schema) {
