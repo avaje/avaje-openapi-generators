@@ -1,6 +1,7 @@
 package io.avaje.openapi.generator;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 
@@ -37,5 +38,12 @@ class JavaTypeFromNameTest {
 
     assertThat(type.code()).isEqualTo("List<? extends Foo[]>");
     assertThat(type.imports()).containsExactlyInAnyOrder("java.util.List", "my.Foo");
+  }
+
+  @Test
+  void rejectsMalformedGenericTypeExpressions() {
+    assertThatThrownBy(() -> OpenApiGenerator.Context.javaTypeFromName("java.util.List<String"))
+      .isInstanceOf(IllegalArgumentException.class)
+      .hasMessage("Invalid Java type expression: java.util.List<String");
   }
 }

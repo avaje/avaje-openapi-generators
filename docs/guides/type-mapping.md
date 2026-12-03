@@ -92,7 +92,7 @@ including parameterized types:
 <typeMappings>
   <uuid>com.example.MyUuid</uuid>
   <date-time>java.time.Instant</date-time>
-  <string>java.util.Set<java.lang.String></string>
+  <string>java.util.Set&lt;java.lang.String&gt;</string>
 </typeMappings>
 ```
 
