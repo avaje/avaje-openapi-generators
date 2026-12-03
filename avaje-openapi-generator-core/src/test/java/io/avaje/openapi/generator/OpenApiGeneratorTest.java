@@ -150,6 +150,45 @@ class OpenApiGeneratorTest {
   }
 
   @Test
+  void mapsUniqueArraysToSetsAndOrdinaryArraysToLists() throws Exception {
+    var input = tempDir.resolve("array-collections.yaml");
+    java.nio.file.Files.writeString(input, String.join("\n",
+      "openapi: 3.0.3",
+      "info:",
+      "  title: Array Collections API",
+      "  version: '1'",
+      "paths: {}",
+      "components:",
+      "  schemas:",
+      "    Values:",
+      "      type: object",
+      "      properties:",
+      "        uniqueValues:",
+      "          type: array",
+      "          uniqueItems: true",
+      "          items:",
+      "            type: string",
+      "        values:",
+      "          type: array",
+      "          items:",
+      "            type: string",
+      ""));
+    var config = GeneratorConfig.builder(input, tempDir, "org.example.api").build();
+
+    var result = new OpenApiGenerator().generate(config);
+
+    assertThat(result.diagnostics())
+      .filteredOn(it -> it.severity() == DiagnosticSeverity.ERROR)
+      .isEmpty();
+    assertThat(tempDir.resolve("org/example/api/model/Values.java"))
+      .content()
+      .contains("import java.util.List;")
+      .contains("import java.util.Set;")
+      .contains("Set<String> uniqueValues")
+      .contains("List<String> values");
+  }
+
+  @Test
   void generateContractSourcesWithRecordBuilder() throws Exception {
     var input = resourcePath("openapi/pets.yaml");
     var config = GeneratorConfig.builder(input, tempDir, "org.example.api")
